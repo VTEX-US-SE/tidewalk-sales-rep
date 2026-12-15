@@ -57,37 +57,43 @@ export interface MappedLine extends SimulatedLine {
  * Maps a simulation to one line per requested SKU, in request order.
  * `requested` is what the caller sent (the response can merge or reorder items).
  */
+export interface MappedSimulation extends Simulation {
+  lines: MappedLine[];
+}
+
 export function mapSimulation(
   requested: { skuId: string; quantity: number }[],
   sim: SimResponse,
   names: WarehouseNames = {},
-): Simulation & { lines: MappedLine[] } {
+): MappedSimulation {
   const items = sim.items ?? [];
+  let subtotalCents = 0;
+  let shippingCents = 0;
   const lines: MappedLine[] = requested.map((req, i) => {
-    const idx = items.findIndex((it) => (it.requestIndex ?? -1) === i);
-    const at = idx >= 0 ? idx : items.findIndex((it) => it.id === req.skuId);
+    const byRequest = items.findIndex((it) => (it.requestIndex ?? -1) === i);
+    const at = byRequest >= 0 ? byRequest : items.findIndex((it) => it.id === req.skuId);
     const it = at >= 0 ? items[at] : undefined;
     const sla = pickSla(sim.logisticsInfo?.find((l) => l.itemIndex === at)?.slas);
     const warehouseId = sla?.deliveryIds?.find((d) => d.warehouseId)?.warehouseId;
     const available = Boolean(it && it.availability === "available" && sla);
+    const unitCents = Math.round(it?.sellingPrice ?? it?.price ?? 0);
+    if (available) {
+      subtotalCents += unitCents * req.quantity;
+      shippingCents += sla?.price ?? 0;
+    }
     return {
       skuId: req.skuId,
       quantity: req.quantity,
       available,
-      price: toMoney(it?.sellingPrice ?? it?.price),
+      price: toMoney(unitCents),
       listPrice: it?.listPrice ? toMoney(it.listPrice) : undefined,
       dc: available ? dcOf(warehouseId, names) : "Unknown",
       shippingEstimate: sla?.shippingEstimate,
       warehouseId,
       warehouseName: warehouseId ? names[warehouseId] : undefined,
       slaId: sla?.id,
-      shippingCents: sla?.price ?? 0,
-    } as MappedLine & { shippingCents: number };
+    };
   });
-
-  const subtotalCents = lines.reduce((n, l) => (l.available ? n + Math.round(l.price * 100) * l.quantity : n), 0);
-  const shippingCents = (lines as (MappedLine & { shippingCents: number })[]).reduce((n, l) => (l.available ? n + l.shippingCents : n), 0);
-  for (const l of lines as (MappedLine & { shippingCents?: number })[]) delete l.shippingCents;
   return {
     lines,
     subtotal: subtotalCents / 100,

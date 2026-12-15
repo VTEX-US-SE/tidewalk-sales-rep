@@ -66,6 +66,18 @@ async function firstAddress(contractId: string) {
  * scope (AD) → users of those units → buyer email from `shopper`.
  */
 export async function getAuthorizedCustomer(portfolio: Portfolio, contractId: string): Promise<Customer> {
+  return (await getCustomerContext(portfolio, contractId)).customer;
+}
+
+/** Server-only extras the order needs (never sent to the browser by the routes). */
+export interface CustomerContext {
+  customer: Customer;
+  buyer: { email: string; firstName?: string; lastName?: string } | null;
+  documentType?: string;
+  tradeName?: string;
+}
+
+export async function getCustomerContext(portfolio: Portfolio, contractId: string): Promise<CustomerContext> {
   const pre = authorizeContract(portfolio, contractId, true);
   if (!pre.ok) throw new ForbiddenCustomerError(pre.reason);
   const contract = await getContract(contractId);
@@ -88,5 +100,10 @@ export async function getAuthorizedCustomer(portfolio: Portfolio, contractId: st
   const buyer = orderedUserIds.map((id) => shoppers.find((s) => s.userId === id && s.email)).find(Boolean);
 
   const root = byDepth[0];
-  return mapCustomer(contract, { addresses, unitId: root?.id, buyerEmail: buyer?.email ?? undefined });
+  return {
+    customer: mapCustomer(contract, { addresses, unitId: root?.id, buyerEmail: buyer?.email ?? undefined }),
+    buyer: buyer?.email ? { email: buyer.email, firstName: buyer.firstName ?? undefined, lastName: buyer.lastName ?? undefined } : null,
+    documentType: contract.documentType ?? undefined,
+    tradeName: contract.tradeName ?? undefined,
+  };
 }

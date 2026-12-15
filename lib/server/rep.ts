@@ -10,6 +10,8 @@ export const SALES_TEAM = "Sales Team";
 
 export interface RepContext {
   rep: Rep;
+  /** From the rep's shopper record; server-side only (written on the order's custom data). */
+  email?: string;
   portfolio: Portfolio;
 }
 
@@ -42,6 +44,7 @@ export function loadRep(userId: string, login: string): Promise<RepContext> {
         portfolio: portfolio.mode,
       },
       portfolio,
+      email: shopper?.email ?? (login.includes("@") ? login : undefined),
     };
   });
 }
