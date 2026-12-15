@@ -121,6 +121,62 @@ export interface OrderSummary {
   placedByRep?: string;
 }
 
+export type OrderStage = "created" | "approved" | "handling" | "invoiced" | "canceled";
+
+export interface OrderTimelineStep {
+  stage: OrderStage;
+  label: string;
+  state: "done" | "current" | "upcoming";
+  date?: string; // ISO, only when VTEX records one for the step
+}
+
+export interface OrderLine {
+  skuId: string;
+  productId: string;
+  name: string;
+  color?: string; // from the catalog SKU (same values the cart uses)
+  size?: string;
+  image?: string;
+  quantity: number;
+  price: Money; // unit selling price on the order
+  listPrice?: Money;
+  total: Money;
+  dc: Dc;
+  shipsFrom?: string; // e.g. "West - ships from Colorado DC"
+  sla?: string; // e.g. "Standard Delivery (West)"
+  shippingEstimateDate?: string; // ISO
+  reorderable: boolean; // the SKU is still sold in the customer's trade policy
+}
+
+export interface OrderPackage {
+  courier?: string;
+  trackingNumber?: string;
+  trackingUrl?: string; // http(s) only
+  invoiceNumber?: string;
+  invoiceUrl?: string; // http(s) only
+  invoiceValue?: Money;
+  issuanceDate?: string; // ISO
+  deliveredAt?: string; // ISO, from the courier status when delivered
+  items: { skuId: string; name: string; quantity: number }[];
+}
+
+export interface OrderDetail {
+  orderId: string;
+  contractId: string; // the acting customer the order was authorized against
+  createdAt: string; // ISO
+  status: string;
+  statusLabel: string;
+  canceled: boolean;
+  timeline: OrderTimelineStep[];
+  lines: OrderLine[];
+  shipTo?: Omit<Address, "id" | "name"> & { receiverName?: string };
+  totals: { items: Money; discounts: Money; shipping: Money; tax: Money; total: Money };
+  note?: string; // openTextField
+  poNumber?: string; // from the order's `tidewalk` custom data
+  placedByRep?: string;
+  packages: OrderPackage[]; // empty → not invoiced yet
+}
+
 export type ApiError = { error: string; code: "unauthenticated" | "forbidden" | "not_found" | "setup" | "vtex" };
 
 // Route handlers (all JSON, all under /api, all require the rep session cookie except auth):
@@ -135,4 +191,5 @@ export type ApiError = { error: string; code: "unauthenticated" | "forbidden" | 
 // POST /api/simulate           { lines: {skuId, quantity}[], addressId? } -> { simulation: Simulation }
 // POST /api/orders             OrderDraft & { dryRun?: boolean } -> { order: PlacedOrder } | { payload: unknown } (dryRun)
 // GET  /api/orders                                             -> { orders: OrderSummary[] }   (acting customer)
+// GET  /api/orders/[orderId]                                   -> { order: OrderDetail }       (acting customer's order only; 404 otherwise)
 // The cart lives client-side (localStorage key "tw-rep-cart:<contractId>") as CartLine[].

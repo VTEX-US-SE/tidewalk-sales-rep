@@ -103,7 +103,9 @@ export function OrdersList() {
             {orders.map((o) => (
               <tr key={o.orderId} className="hover:bg-brand-tint/40">
                 <td>
-                  <span className="font-medium text-brand">{o.orderId}</span>
+                  <Link href={`/orders/${encodeURIComponent(o.orderId)}`} className="font-medium text-brand underline-offset-2 hover:underline">
+                    {o.orderId}
+                  </Link>
                   {o.placedByRep && <RepTag name={o.placedByRep} />}
                 </td>
                 <td className="tabular-nums">{formatDate(o.createdAt)}</td>
@@ -121,7 +123,8 @@ export function OrdersList() {
       {/* Phone: cards */}
       <ul className="space-y-3 md:hidden">
         {orders.map((o) => (
-          <li key={o.orderId} className="rounded-card border border-line bg-white p-4">
+          <li key={o.orderId}>
+            <Link href={`/orders/${encodeURIComponent(o.orderId)}`} className="block rounded-card border border-line bg-white p-4 hover:border-brand-muted">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="truncate font-medium text-brand">{o.orderId}</p>
@@ -135,6 +138,7 @@ export function OrdersList() {
               <Pill tone={statusTone(o.status)}>{o.statusLabel || o.status}</Pill>
               {o.placedByRep && <RepTag name={o.placedByRep} />}
             </div>
+            </Link>
           </li>
         ))}
       </ul>
