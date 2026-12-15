@@ -1,26 +1,90 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Design tokens: the reference B2B store's "evergreen" theme (b2busdemos.com). */
+@theme {
+  --color-brand: #123c32;
+  --color-brand-hover: #1f5b4a;
+  --color-brand-deep: #0c2a23;
+  --color-brand-dark: #0e2f27;
+  --color-brand-tint: #e3ebe5;
+  --color-brand-soft: #b9cfc6;
+  --color-brand-pale: #c8ddd2;
+  --color-brand-muted: #9bbdac;
+  --color-amber: #e8b44a;
+  --color-amber-dark: #d9a23a;
+  --color-ink: #1f1f1f;
+  --color-body: #363637;
+  --color-muted: #666666;
+  --color-subtle: #999999;
+  --color-line: #e5e5e5;
+  --color-line-strong: #b2b2b2;
+  --color-page: #f7f7f7;
+  --color-panel: #f2f2f2;
+  --color-success: #0b7030;
+  --color-success-bg: #e1faea;
+  --color-warning: #a84500;
+  --color-warning-bg: #faf1e1;
+  --color-danger: #b21212;
+  --color-danger-bg: #fef2f2;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-jost), var(--font-inter), ui-sans-serif, sans-serif;
+  --radius-card: 8px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-page);
+  color: var(--color-body);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid #e9a23b;
+  outline-offset: 2px;
+}
+
+/* Uppercase, letter-spaced labels used across sections ("SHOP BY INDUSTRY"). */
+.eyebrow {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.container-store {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1366px;
+  padding-inline: 16px;
+}
+@media (min-width: 768px) {
+  .container-store {
+    padding-inline: 24px;
+  }
+}
+
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+table.data th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
+  background: var(--color-panel);
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--color-line);
+}
+table.data td {
+  padding: 0.7rem 0.75rem;
+  border-bottom: 1px solid var(--color-line);
+  vertical-align: middle;
 }
