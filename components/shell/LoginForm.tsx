@@ -57,7 +57,7 @@ export function LoginForm() {
           {problem.kind === "setup" ? (
             <>
               <p className="font-semibold">This demo isn&apos;t set up yet.</p>
-              <p className="mt-1">The server is missing its VTEX account settings. {problem.message}</p>
+              <p className="mt-1">The server is missing its account settings. {problem.message}</p>
             </>
           ) : problem.kind === "forbidden" ? (
             <>

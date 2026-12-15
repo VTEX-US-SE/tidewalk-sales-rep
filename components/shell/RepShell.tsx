@@ -5,11 +5,12 @@ import { Logo } from "@/components/kit/Logo";
 import { Skeleton } from "@/components/kit/ui";
 
 import { ActingAsBanner } from "./ActingAsBanner";
+import { BottomTabsView, TopNavView } from "./nav-views";
 import { BottomTabs, TopNav } from "./RepNav";
 import { SignOutButton } from "./SignOutButton";
 import { getActingAs, getMe } from "./server";
 
-function Frame({ header, banner, children }: { header: ReactNode; banner?: ReactNode; children: ReactNode }) {
+function Frame({ header, banner, children, loading = false }: { header: ReactNode; banner?: ReactNode; children: ReactNode; loading?: boolean }) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <a
@@ -23,13 +24,13 @@ function Frame({ header, banner, children }: { header: ReactNode; banner?: React
           <Logo />
           <div className="ml-auto flex min-w-0 items-center gap-3">{header}</div>
         </div>
-        <TopNav />
+        {loading ? <TopNavView pathname={null} /> : <TopNav />}
         {banner}
       </header>
       <main id="main" className="flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
         {children}
       </main>
-      <BottomTabs />
+      {loading ? <BottomTabsView pathname={null} /> : <BottomTabs />}
     </div>
   );
 }
@@ -38,6 +39,7 @@ function Frame({ header, banner, children }: { header: ReactNode; banner?: React
 export function ShellSkeleton() {
   return (
     <Frame
+      loading
       header={
         <>
           <Skeleton className="hidden h-8 w-40 sm:block" />
