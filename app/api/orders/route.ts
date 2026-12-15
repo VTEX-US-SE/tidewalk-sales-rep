@@ -11,6 +11,9 @@ import { orderPlacementEnabled } from "@/lib/vtex/config";
 import { warehouseNames } from "@/lib/vtex/logistics";
 import { getOrder, listOrders } from "@/lib/vtex/oms";
 
+// Placement makes about ten VTEX calls in sequence; steps 8-10 must not be cut off midway.
+export const maxDuration = 60;
+
 async function context(rep: Awaited<ReturnType<typeof requireRep>>, contractId: string | null | undefined) {
   if (!contractId) throw new ApiFailure("forbidden", "Pick a customer first", 409);
   try {

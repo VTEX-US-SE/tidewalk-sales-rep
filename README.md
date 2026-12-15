@@ -32,16 +32,20 @@ All of them are server-side only. Never prefix them with `NEXT_PUBLIC_`.
 
 ### API key permissions
 
-The app key needs a role with the resources below. Give it nothing else.
+Create an API key in License Manager with a custom role holding only these resources. The resource names come from the "Permissions" section of each endpoint in the VTEX API reference.
 
-| API | Used for | License Manager product / resource |
+| API | Used for | Product / Category / Resource |
 |---|---|---|
-| Organization Units, VTEX ID unit users | rep's Sales Team unit, portfolio scope, customer units | Buyer Portal / organization units read |
-| Master Data (`CL`, `AD`, `shopper`) | contracts, addresses, buyer email | Dynamic Storage: Read only documents |
-| Logistics (warehouses) | DC names | Logistics: view |
-| Checkout (simulation, orderForm, transaction) | prices, stock, DC, placing the order | Checkout: Shopping Cart, Checkout API access |
-| Payments Gateway | Promissory payment of the placed order | Payments: Make payments |
-| OMS (list, get) | the customer's orders | OMS: View order |
+| Organization Units | rep's unit, team and customer scopes | Organization Units / units / **View_Organization_Unit** |
+| VTEX ID unit users (`/api/vtexid/organization-units/{id}/users`) | buyer users of a customer unit | to confirm (worked with the current key) |
+| Master Data v1 (`CL`, `AD`, `shopper`) | contracts, addresses, buyer email | Dynamic Storage / Dynamic storage generic resources / **Read only documents** (to confirm) |
+| Logistics warehouses | DC names | Logistics / Logistics access / **Logistics viewer** |
+| Checkout orderForm, attachments, customData, transaction | building and placing the order | Checkout / CheckoutResources / **Read Shopping Cart** |
+| Checkout gatewayCallback | processing the placed order | Checkout / CheckoutResources / **Save Order Configuration** |
+| Checkout simulation, Payments Gateway send payments | prices and stock; Promissory payment | no resource required |
+| OMS list and get | the customer's orders | OMS / OMS access / **List Orders** and **View order** |
+
+The key in use was tested on reads only. The Checkout writes and the gateway callback are first exercised by the first real order.
 
 ## Deploy on Vercel
 
