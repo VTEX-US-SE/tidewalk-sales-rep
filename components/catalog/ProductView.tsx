@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Breadcrumb, Skeleton } from "@/components/kit/ui";
 import type { Customer, ProductDetail } from "@/lib/contract";
+import { sortSizes } from "@/lib/domain/catalog";
 
 import { apiFetch, ApiRequestError, formatMoney, isAbort } from "./api";
 import { ColorDots } from "./ColorDots";
@@ -67,7 +68,7 @@ export function ProductView() {
 function Product({ product, customer }: { product: ProductDetail; customer: Customer }) {
   const description = useMemo(() => sanitizeHtml(product.description), [product.description]);
   const images = product.images.length ? product.images : product.image ? [product.image] : [];
-  const sizes = useMemo(() => [...new Set(product.skus.map((s) => s.size))], [product.skus]);
+  const sizes = useMemo(() => sortSizes(product.skus.map((s) => s.size)), [product.skus]);
   return (
     <>
       <Breadcrumb items={[{ label: "Catalog", href: "/catalog" }, { label: product.name }]} />
@@ -100,7 +101,7 @@ function Product({ product, customer }: { product: ProductDetail; customer: Cust
             {sizes.length > 0 && (
               <>
                 <dt className="text-muted">US sizes</dt>
-                <dd className="text-ink">{[...sizes].sort((a, b) => parseFloat(a) - parseFloat(b) || a.localeCompare(b)).join(", ")}</dd>
+                <dd className="text-ink">{sizes.join(", ")}</dd>
               </>
             )}
           </dl>

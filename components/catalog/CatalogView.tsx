@@ -22,7 +22,15 @@ interface Result {
   term: string;
   products: ProductSummary[];
   total: number;
+  /** The last page came back empty or hit the server's page cap. */
+  done?: boolean;
   error?: ApiRequestError;
+}
+
+/** Search pages can repeat items; keep the first of each product. */
+function appendUnique(prev: ProductSummary[], next: ProductSummary[]) {
+  const seen = new Set(prev.map((p) => p.productId));
+  return [...prev, ...next.filter((p) => !seen.has(p.productId) && seen.add(p.productId))];
 }
 
 const keyOf = (s: Search) => `${s.term}\u0000${s.page}\u0000${s.nonce}`;
@@ -80,8 +88,9 @@ function Catalog({ customer }: { customer: Customer }) {
         setResult((prev) => ({
           key,
           term: search.term,
-          products: search.page > 1 && prev?.term === search.term ? [...prev.products, ...(products ?? [])] : (products ?? []),
+          products: search.page > 1 && prev?.term === search.term ? appendUnique(prev.products, products ?? []) : (products ?? []),
           total: total ?? 0,
+          done: !products?.length || search.page >= 50,
         })),
       )
       .catch((err: unknown) => {
@@ -97,7 +106,7 @@ function Catalog({ customer }: { customer: Customer }) {
   const products = sameTerm ? result.products : [];
   const total = sameTerm ? result.total : 0;
   const error = !loading ? result?.error : undefined;
-  const hasMore = products.length < total;
+  const hasMore = sameTerm && !result.done && products.length < total;
 
   const retry = () => setSearch((s) => ({ ...s, nonce: s.nonce + 1 }));
   const loadMore = () => setSearch((s) => ({ ...s, page: s.page + 1 }));

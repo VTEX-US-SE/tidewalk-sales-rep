@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { btn, Pill } from "@/components/kit/ui";
 import type { CartLine, Customer, Dc, ProductDetail, SimulatedLine, Simulation, Sku } from "@/lib/contract";
 import { useCart } from "@/lib/cart/store";
+import { sortSizes } from "@/lib/domain/catalog";
 
 import { apiFetch, ApiRequestError, formatMoney, isAbort } from "./api";
 import { Dot } from "./ColorDots";
@@ -21,14 +22,6 @@ export function DcBadge({ dc }: { dc: Dc }) {
       {DC_LABEL[dc]}
     </Pill>
   );
-}
-
-function sizeOrder(a: string, b: string) {
-  const x = parseFloat(a);
-  const y = parseFloat(b);
-  if (!Number.isNaN(x) && !Number.isNaN(y) && x !== y) return x - y;
-  if (Number.isNaN(x) !== Number.isNaN(y)) return Number.isNaN(x) ? 1 : -1;
-  return a.localeCompare(b, "en", { numeric: true });
 }
 
 const cellKey = (color: string, size: string) => `${color}\u0000${size}`;
@@ -57,7 +50,7 @@ export function OrderGrid({ product, customer }: { product: ProductDetail; custo
     ];
     return {
       colors: ordered,
-      sizes: [...new Set(product.skus.map((s) => s.size))].sort(sizeOrder),
+      sizes: sortSizes(product.skus.map((s) => s.size)),
       byCell: new Map(product.skus.map((s) => [cellKey(s.color, s.size), s])),
       skuById: new Map(product.skus.map((s) => [s.skuId, s])),
     };
