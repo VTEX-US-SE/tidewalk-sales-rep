@@ -193,3 +193,80 @@ export type ApiError = { error: string; code: "unauthenticated" | "forbidden" | 
 // GET  /api/orders                                             -> { orders: OrderSummary[] }   (acting customer)
 // GET  /api/orders/[orderId]                                   -> { order: OrderDetail }       (acting customer's order only; 404 otherwise)
 // The cart lives client-side (localStorage key "tw-rep-cart:<contractId>") as CartLine[].
+
+// ---------- Quotes (Buyer Portal Quotes API) ----------
+// Amounts are decimal USD as the Quotes API returns them.
+
+export type QuoteStatus = "Draft" | "Requested" | "InReview" | "Reviewed" | "Declined" | "Expired" | "ConvertedToCart";
+
+export interface QuoteSummary {
+  id: string;
+  label?: string;
+  status: QuoteStatus;
+  statusLabel: string;
+  total: Money;
+  units: number;
+  createdAt: string; // ISO
+  lastUpdate?: string; // ISO
+  expiresAt?: string; // ISO
+  version?: number; // latest sealed version; none while a Draft was never submitted
+  fromSalesApp: boolean; // origin "SalesApp" (created by a rep in this app)
+}
+
+export interface QuoteLine {
+  skuId: string;
+  productId?: string;
+  name: string;
+  color?: string; // from the catalog SKU, when it is still sold in the customer's sc
+  size?: string;
+  image?: string;
+  seller: string;
+  quantity: number;
+  unitPrice: Money; // negotiated unit price
+  listPrice?: Money; // basis unit price before adjustments
+  total: Money;
+}
+
+export interface QuoteComment {
+  id: string;
+  content: string;
+  author: "Customer" | "Sales";
+  createdAt: string; // ISO
+}
+
+export interface QuoteVersion {
+  id: string;
+  number: number;
+  sealedAt: string; // ISO
+}
+
+/** What the rep may do now, from the documented status rules. */
+export interface QuoteActions {
+  comment: boolean; // not Declined / ConvertedToCart
+  submit: boolean; // Draft, created by this app
+  toCart: boolean; // not Declined / Expired / ConvertedToCart
+}
+
+export interface QuoteDetail extends QuoteSummary {
+  createdByRep?: string; // from the quote's `tidewalk` custom data
+  declineReason?: string;
+  lines: QuoteLine[];
+  comments: QuoteComment[];
+  versions: QuoteVersion[];
+  warnings: string[]; // e.g. "items_unavailable"
+  actions: QuoteActions;
+}
+
+export interface QuoteDraft {
+  contractId: string;
+  lines: { skuId: string; quantity: number }[];
+  addressId?: string; // ZIP used to price the quote
+  label?: string;
+  note?: string;
+}
+
+// GET  /api/quotes                                             -> { quotes: QuoteSummary[] }   (acting customer)
+// POST /api/quotes             QuoteDraft & { dryRun?: boolean } -> { quote: { id: string } } | { payload: unknown } (dry run)
+// GET  /api/quotes/[id]                                        -> { quote: QuoteDetail }   (acting customer's quote only; 404 otherwise)
+// POST /api/quotes/[id]        { action: "submit" | "comment", content?, dryRun? } -> { quote: QuoteDetail } | { payload: unknown }
+// Writes run only with ORDER_PLACEMENT_ENABLED=true; otherwise they answer with the dry-run payload.

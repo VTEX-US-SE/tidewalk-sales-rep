@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import { BuildingIcon, CheckCircleIcon, TruckIcon, WalletIcon } from "@/components/kit/icons";
 import { btn, Card, EmptyState, Skeleton } from "@/components/kit/ui";
 import type { Address, CartLine, Customer, PlacedOrder, Rep, Simulation, SimulatedLine } from "@/lib/contract";
 import { useCart } from "@/lib/cart/store";
+import { DryRunSheet } from "@/components/quote/DryRunSheet";
 
 import { ConfirmSheet } from "./ConfirmSheet";
 import { api, formatAddress, formatUsd, RequestError } from "./format";
@@ -71,6 +73,8 @@ type PlaceState =
   | { step: "placed"; order: PlacedOrder }
   | { step: "error"; message: string; payload?: unknown };
 
+type QuoteState = { step: "idle" } | { step: "saving" } | { step: "dryRun"; payload: unknown } | { step: "error"; message: string };
+
 function CartReview({ customer, rep }: { customer: Customer; rep: Rep | null }) {
   const cart = useCart(customer.contractId);
   const lines = cart.lines;
@@ -79,6 +83,8 @@ function CartReview({ customer, rep }: { customer: Customer; rep: Rep | null }) 
   const [note, setNote] = useState("");
   const [sim, setSim] = useState<SimState | null>(null);
   const [place, setPlace] = useState<PlaceState>({ step: "idle" });
+  const [quote, setQuote] = useState<QuoteState>({ step: "idle" });
+  const router = useRouter();
 
   const draftLines = useMemo(() => lines.map((l) => ({ skuId: l.skuId, quantity: l.quantity })), [lines]);
   const simKey = JSON.stringify([draftLines, addressId]);
@@ -137,6 +143,20 @@ function CartReview({ customer, rep }: { customer: Customer; rep: Rep | null }) 
       setPlace({ step: "placed", order: r.order });
     } catch (e) {
       setPlace({ step: "error", message: errorText(e), payload });
+    }
+  }
+
+  async function saveAsQuote() {
+    setQuote({ step: "saving" });
+    try {
+      const r = await api<{ quote?: { id: string }; payload?: unknown }>("/api/quotes", {
+        method: "POST",
+        body: { contractId: customer.contractId, addressId: addressId || undefined, lines: draftLines, note: draft.note },
+      });
+      if (r.quote) router.push(`/quotes/${r.quote.id}`);
+      else setQuote({ step: "dryRun", payload: r.payload });
+    } catch (e) {
+      setQuote({ step: "error", message: errorText(e) });
     }
   }
 
@@ -277,8 +297,24 @@ function CartReview({ customer, rep }: { customer: Customer; rep: Rep | null }) 
           <button onClick={reviewPayload} disabled={!canSubmit} className={`${btn.primary} mt-5 h-12 w-full`}>
             {place.step === "reviewing" ? "Preparing…" : "Review payload"}
           </button>
-          <p className="mt-2 text-center text-xs text-muted">Nothing is sent to VTEX until you confirm.</p>
+          <button onClick={saveAsQuote} disabled={!lines.length || quote.step === "saving" || place.step === "placing"} className={`${btn.secondary} mt-2 h-11 w-full`}>
+            {quote.step === "saving" ? "Saving quote…" : "Save as quote"}
+          </button>
+          <p className="mt-2 text-center text-xs text-muted">Nothing is sent to VTEX until you confirm. A quote goes to the customer as a Draft with your note.</p>
         </Card>
+
+        {quote.step === "error" && (
+          <Alert
+            title="Couldn't save the quote"
+            action={
+              <button className={btn.secondary} onClick={() => setQuote({ step: "idle" })}>
+                Dismiss
+              </button>
+            }
+          >
+            {quote.message}
+          </Alert>
+        )}
 
         {place.step === "error" && (
           <Alert
@@ -293,6 +329,8 @@ function CartReview({ customer, rep }: { customer: Customer; rep: Rep | null }) 
           </Alert>
         )}
       </aside>
+
+      {quote.step === "dryRun" && <DryRunSheet title="Save as quote" payload={quote.payload} onClose={() => setQuote({ step: "idle" })} />}
 
       {(place.step === "sheet" || place.step === "placing") && (
         <ConfirmSheet
