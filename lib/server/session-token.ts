@@ -11,6 +11,8 @@ export interface SessionData {
   teamUnitId: string;
   /** Contract the rep is ordering for, or null. */
   actingContractId: string | null;
+  /** Signed in with the demo passcode: no VTEX ID token; every VTEX call uses the app key. */
+  demo?: boolean;
   /** Expiry, epoch seconds. */
   exp: number;
 }

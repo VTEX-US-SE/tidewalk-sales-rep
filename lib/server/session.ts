@@ -25,12 +25,14 @@ function cookieOptions(maxAge: number) {
   };
 }
 
-export async function readSession(): Promise<{ data: SessionData; token: string } | null> {
+/** `token` is null for demo sessions (no VTEX ID token exists). */
+export async function readSession(): Promise<{ data: SessionData; token: string | null } | null> {
   const jar = await cookies();
-  const token = jar.get(TOKEN_COOKIE)?.value;
+  const token = jar.get(TOKEN_COOKIE)?.value || null;
   const data = decodeSession(jar.get(SESSION_COOKIE)?.value, secret());
-  if (!token || !data) return null;
-  return { data, token };
+  if (!data) return null;
+  if (!token && !data.demo) return null;
+  return { data, token: data.demo ? null : token };
 }
 
 export async function writeSession(data: Omit<SessionData, "exp"> & { exp?: number }, token?: string, ttlSeconds = DEFAULT_TTL) {

@@ -29,6 +29,9 @@ All of them are server-side only. Never prefix them with `NEXT_PUBLIC_`.
 | `VTEX_APP_TOKEN` | yes | Its app token |
 | `SESSION_SECRET` | yes | A long random string used to sign the session cookie, e.g. `openssl rand -hex 32` |
 | `ORDER_PLACEMENT_ENABLED` | no | `true` sends real orders to VTEX. Any other value (the default) makes `POST /api/orders` return a dry run: the exact Checkout calls it would make, with no VTEX write. |
+| `SALES_MANAGER_LOGINS` | no | Comma list of rep logins that see all customers (`role: "manager"`, `portfolio: "all"`), whatever their team's `contractIds` scope. |
+| `DEMO_REP_LOGIN` | no | **Demo only.** Login of a Sales Team user for passcode sign-in. Works only together with `DEMO_PASSCODE`. |
+| `DEMO_PASSCODE` | no | **Demo only, never set `DEMO_PASSCODE` in a customer deployment.** See "Demo sign-in" below. |
 
 ### API key permissions
 
@@ -63,9 +66,22 @@ The key in use was tested on reads only. The Checkout writes and the gateway cal
 - Two httpOnly, `SameSite=Lax` cookies (`Secure` in production) hold the session. `tw_rep_token` holds the VTEX ID token, used only to re-validate the user. `tw_rep_session` holds the signed ids: user, team unit and the customer being served (HMAC-SHA256 with `SESSION_SECRET`). The browser never sees keys or tokens.
 - `proxy.ts` sends page requests without a session to `/login`. The real checks happen on the server for every API call. The VTEX token is re-validated on `/api/me` and before every order.
 
+### Demo sign-in (demo only)
+
+**Never set `DEMO_PASSCODE` in a customer deployment.** It exists because the demo has no VTEX password for any rep.
+
+When both `DEMO_REP_LOGIN` and `DEMO_PASSCODE` are set, signing in with exactly that login and passcode (timing-safe compare) skips VTEX ID:
+- The server finds the user among the Sales Team units' users with the app key, and still requires a Sales Team unit.
+- The session is marked `demo: true` (and `rep.demo` in `/api/me`). There is no VTEX ID token, so every VTEX call uses the app key.
+- Each demo sign-in logs a warning line with the login only.
+- Removing or changing either variable ends existing demo sessions on their next request.
+
+Any other login, or a wrong passcode, goes through normal VTEX ID sign-in.
+
 ### Portfolio and authorization
 
 - A rep's customers are the contracts in their Sales Team unit's `contractIds` scope (`GET /api/organization-units/v1/{unitId}/scopes`). This follows the Sales Team Management guide: contracts associated with a team scope what its associates see.
+- Logins listed in `SALES_MANAGER_LOGINS` are managers: they see all contracts, and `/api/me` returns `role: "manager"`.
 - If the scope is empty, the rep sees all contracts (corporate `CL` documents) and the UI labels it "All customers (no portfolio assigned)".
 - VTEX does not check that a rep may order for a customer. The app does it on the server (`lib/domain/portfolio.ts`) before any customer read, simulation or order, and re-reads the team's scope at least every minute.
 

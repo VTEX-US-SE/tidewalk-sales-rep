@@ -4,7 +4,7 @@ import { logout } from "@/lib/vtex/identity";
 
 export const POST = handler(async () => {
   const s = await readSession();
-  if (s) await logout(s.token);
+  if (s?.token) await logout(s.token);
   await clearSession();
   return json({ ok: true as const });
 });

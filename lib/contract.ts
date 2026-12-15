@@ -10,7 +10,9 @@ export interface Rep {
   name: string;
   teamUnitId: string; // Sales Team org unit
   teamName: string; // e.g. "Sales Territory - Mountain & Pacific"
-  portfolio: "assigned" | "all"; // "all" when the team has no contractIds scope
+  portfolio: "assigned" | "all"; // "all" when the team has no contractIds scope, or for a manager
+  role?: "rep" | "manager"; // "manager": login listed in SALES_MANAGER_LOGINS, sees all customers
+  demo?: boolean; // signed in with the demo passcode (no VTEX ID session)
 }
 
 export interface Address {

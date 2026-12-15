@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { ApiError, Customer } from "../contract";
+import { demoConfig } from "../domain/access";
 import { isConfigured, missingEnv } from "../vtex/config";
 import { authenticatedUser } from "../vtex/identity";
 import { VtexHttpError } from "../vtex/http";
@@ -48,7 +49,8 @@ export function setupError(): Response | null {
 
 export interface RepSession extends RepContext {
   session: SessionData;
-  token: string;
+  /** VTEX ID token; null in a demo session. */
+  token: string | null;
 }
 
 /**
@@ -58,15 +60,22 @@ export interface RepSession extends RepContext {
 export async function requireRep(opts: { revalidate?: boolean } = {}): Promise<RepSession> {
   const s = await readSession();
   if (!s) throw new ApiFailure("unauthenticated", "Sign in to continue", 401);
-  if (opts.revalidate) {
-    const user = await authenticatedUser(s.token);
+  if (s.data.demo) {
+    // Demo sessions end as soon as the demo env vars are removed or changed.
+    const demo = demoConfig(process.env);
+    if (!demo || demo.login.toLowerCase() !== s.data.login.toLowerCase()) {
+      await clearSession();
+      throw new ApiFailure("unauthenticated", "Demo sign-in is off. Sign in again.", 401);
+    }
+  } else if (opts.revalidate) {
+    const user = await authenticatedUser(s.token!);
     if (!user || user.userId !== s.data.userId) {
       await clearSession();
       throw new ApiFailure("unauthenticated", "Your session expired. Sign in again.", 401);
     }
   }
   try {
-    const ctx = await loadRep(s.data.userId, s.data.login);
+    const ctx = await loadRep(s.data.userId, s.data.login, { demo: s.data.demo });
     return { ...ctx, session: s.data, token: s.token };
   } catch (err) {
     if (err instanceof NotARepError) throw new ApiFailure("forbidden", "This app is for sales reps", 403);

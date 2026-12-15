@@ -54,3 +54,9 @@ export async function getUnitUsers(unitId: string, auth: VtexAuth = APP): Promis
 export function getUnit(unitId: string, auth: VtexAuth = APP): Promise<OrgUnit> {
   return vtexGet<OrgUnit>(`/api/organization-units/v1/${enc(unitId)}`, auth);
 }
+
+/** Units of one type, e.g. "Sales Team" (first 100). */
+export async function listUnitsByType(type: string, auth: VtexAuth = APP): Promise<OrgUnit[]> {
+  const res = await vtexGet<OrgUnit[]>("/api/organization-units/v1", auth, { type, page: 1, pageSize: 100 });
+  return Array.isArray(res) ? res : [];
+}
