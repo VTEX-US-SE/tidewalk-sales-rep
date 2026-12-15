@@ -73,7 +73,12 @@ type PlaceState =
   | { step: "placed"; order: PlacedOrder }
   | { step: "error"; message: string; payload?: unknown };
 
-type QuoteState = { step: "idle" } | { step: "saving" } | { step: "dryRun"; payload: unknown } | { step: "error"; message: string };
+type QuoteState =
+  | { step: "idle" }
+  | { step: "saving" }
+  | { step: "dryRun"; payload: unknown }
+  | { step: "creating"; payload: unknown }
+  | { step: "error"; message: string };
 
 function CartReview({ customer, rep }: { customer: Customer; rep: Rep | null }) {
   const cart = useCart(customer.contractId);
@@ -146,13 +151,23 @@ function CartReview({ customer, rep }: { customer: Customer; rep: Rep | null }) 
     }
   }
 
-  async function saveAsQuote() {
+  const quoteDraft = { contractId: customer.contractId, addressId: addressId || undefined, lines: draftLines, note: draft.note };
+
+  // Step 1: dry run (the exact calls). Step 2, only when the rep confirms: the real call.
+  async function previewQuote() {
     setQuote({ step: "saving" });
     try {
-      const r = await api<{ quote?: { id: string }; payload?: unknown }>("/api/quotes", {
-        method: "POST",
-        body: { contractId: customer.contractId, addressId: addressId || undefined, lines: draftLines, note: draft.note },
-      });
+      const r = await api<{ payload?: unknown }>("/api/quotes", { method: "POST", body: { ...quoteDraft, dryRun: true } });
+      setQuote({ step: "dryRun", payload: r.payload });
+    } catch (e) {
+      setQuote({ step: "error", message: errorText(e) });
+    }
+  }
+
+  async function createQuote(payload: unknown) {
+    setQuote({ step: "creating", payload });
+    try {
+      const r = await api<{ quote?: { id: string }; payload?: unknown }>("/api/quotes", { method: "POST", body: quoteDraft });
       if (r.quote) router.push(`/quotes/${r.quote.id}`);
       else setQuote({ step: "dryRun", payload: r.payload });
     } catch (e) {
@@ -297,10 +312,10 @@ function CartReview({ customer, rep }: { customer: Customer; rep: Rep | null }) 
           <button onClick={reviewPayload} disabled={!canSubmit} className={`${btn.primary} mt-5 h-12 w-full`}>
             {place.step === "reviewing" ? "Preparing…" : "Review payload"}
           </button>
-          <button onClick={saveAsQuote} disabled={!lines.length || quote.step === "saving" || place.step === "placing"} className={`${btn.secondary} mt-2 h-11 w-full`}>
+          <button onClick={previewQuote} disabled={!lines.length || quote.step === "saving" || quote.step === "creating" || place.step === "placing"} className={`${btn.secondary} mt-2 h-11 w-full`}>
             {quote.step === "saving" ? "Saving quote…" : "Save as quote"}
           </button>
-          <p className="mt-2 text-center text-xs text-muted">Nothing is sent to VTEX until you confirm. A quote goes to the customer as a Draft with your note.</p>
+          <p className="mt-2 text-center text-xs text-muted">Nothing is sent to VTEX until you confirm. A quote is saved for the customer as a Draft, with your note.</p>
         </Card>
 
         {quote.step === "error" && (
@@ -330,7 +345,16 @@ function CartReview({ customer, rep }: { customer: Customer; rep: Rep | null }) 
         )}
       </aside>
 
-      {quote.step === "dryRun" && <DryRunSheet title="Save as quote" payload={quote.payload} onClose={() => setQuote({ step: "idle" })} />}
+      {(quote.step === "dryRun" || quote.step === "creating") && (
+        <DryRunSheet
+          title="Save as quote"
+          payload={quote.payload}
+          busy={quote.step === "creating"}
+          confirmLabel="Create quote"
+          onConfirm={() => createQuote(quote.payload)}
+          onClose={() => setQuote({ step: "idle" })}
+        />
+      )}
 
       {(place.step === "sheet" || place.step === "placing") && (
         <ConfirmSheet

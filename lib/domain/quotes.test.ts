@@ -51,7 +51,7 @@ describe("createQuoteBody", () => {
   it("records the rep in the tidewalk custom app as a serialized string", () => {
     const raw = createQuoteBody(input).negotiation.customData.customApps.tidewalk;
     expect(typeof raw).toBe("string");
-    expect(JSON.parse(raw)).toEqual({ placedBy: "Dana Ortiz (dortiz)", repUserId: "u-rep", repEmail: "dana@example.com" });
+    expect(JSON.parse(raw)).toEqual({ placedBy: "Dana Ortiz (dortiz)" });
     expect(quoteCreatedByRep({ tidewalk: raw })).toBe("Dana Ortiz (dortiz)");
   });
 

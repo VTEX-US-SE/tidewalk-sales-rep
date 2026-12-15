@@ -68,11 +68,8 @@ export function createQuoteBody(input: QuotePlanInput) {
       ...(zip ? { serviceLocation: { type: "Remote" as const, postalCode: zip } } : {}),
       customData: {
         customApps: {
-          [CUSTOM_APP_ID]: JSON.stringify({
-            placedBy: repLabel(input.rep),
-            repUserId: input.rep.userId,
-            repEmail: cleanText(input.rep.email, 120) || undefined,
-          }),
+          // Name and login only: any authenticated user of the account can read a quote.
+          [CUSTOM_APP_ID]: JSON.stringify({ placedBy: repLabel(input.rep) }),
         },
       },
     },

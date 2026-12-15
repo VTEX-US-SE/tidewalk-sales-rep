@@ -88,21 +88,24 @@ function QuoteBody({ customer, initial }: { customer: Customer; initial: QuoteDe
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
-  const [dryRun, setDryRun] = useState<{ title: string; payload: unknown } | null>(null);
+  const [dryRun, setDryRun] = useState<{ action: "submit" | "comment"; payload: unknown } | null>(null);
 
-  async function act(action: "submit" | "comment") {
+  // Submit shows the exact call first and runs only on confirm; a comment is sent in one click.
+  async function act(action: "submit" | "comment", opts: { dryRun?: boolean } = {}) {
     setBusy(action);
     setError(null);
     try {
       const r = await api<{ quote?: QuoteDetail; payload?: unknown }>(`/api/quotes/${quote.id}`, {
         method: "POST",
-        body: action === "comment" ? { action, content: comment } : { action },
+        body: { action, ...(action === "comment" ? { content: comment } : {}), ...(opts.dryRun ? { dryRun: true } : {}) },
       });
       if (r.quote) {
         setQuote(r.quote);
+        setDryRun(null);
         if (action === "comment") setComment("");
-      } else setDryRun({ title: action === "submit" ? "Submit quote" : "Add comment", payload: r.payload });
+      } else setDryRun({ action, payload: r.payload });
     } catch (e) {
+      setDryRun(null);
       setError(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
       setBusy(null);
@@ -239,7 +242,7 @@ function QuoteBody({ customer, initial }: { customer: Customer; initial: QuoteDe
 
           <div className="mt-5 space-y-2">
             {quote.actions.submit && (
-              <button className={`${btn.primary} h-12 w-full`} disabled={busy !== null} onClick={() => act("submit")}>
+              <button className={`${btn.primary} h-12 w-full`} disabled={busy !== null} onClick={() => act("submit", { dryRun: true })}>
                 {busy === "submit" ? "Submitting…" : "Submit for review"}
               </button>
             )}
@@ -266,7 +269,16 @@ function QuoteBody({ customer, initial }: { customer: Customer; initial: QuoteDe
         )}
       </aside>
 
-      {dryRun && <DryRunSheet title={dryRun.title} payload={dryRun.payload} onClose={() => setDryRun(null)} />}
+      {dryRun && (
+        <DryRunSheet
+          title={dryRun.action === "submit" ? "Submit quote" : "Add comment"}
+          payload={dryRun.payload}
+          busy={busy !== null}
+          confirmLabel="Submit for review"
+          onConfirm={dryRun.action === "submit" ? () => act("submit") : undefined}
+          onClose={() => setDryRun(null)}
+        />
+      )}
     </div>
   );
 }
