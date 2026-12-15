@@ -19,8 +19,11 @@ export interface OmsListItem {
 }
 
 export async function listOrders(filter: { clientCorporateDoc?: string; clientEmail?: string; q?: string }, perPage = 30): Promise<OmsListItem[]> {
+  // OMS stores the corporate document as digits only (an EIN "11-3398120" is "113398120").
+  const clientCorporateDoc = filter.clientCorporateDoc?.replace(/\D/g, "") || undefined;
   const res = await vtexGet<{ list?: OmsListItem[] }>("/api/oms/pvt/orders", { kind: "appKey" }, {
     ...filter,
+    ...(clientCorporateDoc ? { clientCorporateDoc } : {}),
     orderBy: "creationDate,desc",
     per_page: perPage,
     page: 1,
