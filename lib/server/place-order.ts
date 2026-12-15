@@ -30,6 +30,9 @@ interface OrderFormLite {
 interface TransactionResponse {
   orderGroup: string;
   orders?: { orderId: string; transactionData?: { merchantTransactions?: { transactionId: string; merchantName: string }[] } }[];
+  // Checkout answers the transaction call with an orderForm-like body: the
+  // merchant transactions sit at the top level and the order id comes later.
+  merchantTransactions?: { transactionId: string; merchantName: string }[];
 }
 
 export async function placeOrder(input: Omit<PlanInput, "valueCents">): Promise<{ orderId: string; status: string }> {
@@ -80,19 +83,20 @@ export async function placeOrder(input: Omit<PlanInput, "valueCents">): Promise<
   // 8-10. Place, pay, process: within 5 minutes.
   const tx = await call<TransactionResponse>({ method: "POST", path: `${of(id)}/transaction`, body: transactionBody(id, value) });
   const order = tx.orders?.[0];
-  const merchant = order?.transactionData?.merchantTransactions?.[0];
-  if (!order || !merchant || !tx.orderGroup) throw new ApiFailure("vtex", "VTEX did not confirm the order", 502);
+  const merchant = order?.transactionData?.merchantTransactions?.[0] ?? tx.merchantTransactions?.[0];
+  if (!merchant || !tx.orderGroup) throw new ApiFailure("vtex", "VTEX did not confirm the order", 502);
   await call({
     base: "payments",
     method: "POST",
-    path: `/api/payments/transactions/${encodeURIComponent(merchant.transactionId)}/payments`,
+    path: `/api/pub/transactions/${encodeURIComponent(merchant.transactionId)}/payments`,
     query: { orderId: tx.orderGroup },
     body: gatewayPayments(value, merchant.transactionId, merchant.merchantName || vtexConfig().account),
   });
   await call({ method: "POST", path: `/api/checkout/pub/gatewayCallback/${encodeURIComponent(tx.orderGroup)}` });
 
-  const status = await getOrder(order.orderId).then((o) => o.status).catch(() => "order-created");
-  return { orderId: order.orderId, status };
+  const orderId = order?.orderId ?? `${tx.orderGroup}-01`;
+  const status = await getOrder(orderId).then((o) => o.status).catch(() => "order-created");
+  return { orderId, status };
 }
 
 /** Dry run: the exact calls, with the value estimated by the simulation. No VTEX call. */

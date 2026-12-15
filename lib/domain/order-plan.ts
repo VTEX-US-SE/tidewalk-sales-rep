@@ -14,7 +14,7 @@ import type { Address, Customer } from "../contract";
 //     app (poNumber, placedBy, repEmail, deliveryNotes) is declared in the account's orderForm configuration
 //  7. POST /api/checkout/pub/orderForm/{id}/attachments/paymentData         Promissory (payment system 17)
 //  8. POST /api/checkout/pub/orderForm/{id}/transaction                     place order
-//  9. POST https://{account}.vtexpayments.com.br/api/payments/transactions/{transactionId}/payments?orderId={orderGroup}
+//  9. POST https://{account}.vtexpayments.com.br/api/pub/transactions/{transactionId}/payments?orderId={orderGroup}
 //     Promissory carries no card data, so this runs server-side with the app key (no PCI scope).
 // 10. POST /api/checkout/pub/gatewayCallback/{orderGroup}                  process (with the Vtex_CHKO_Auth cookie from step 8)
 // Steps 8 to 10 must finish within 5 minutes or VTEX cancels the order as incomplete.
@@ -202,7 +202,7 @@ export function buildOrderPlan(input: PlanInput): PlanStep[] {
       name: "sendPayments",
       method: "POST",
       host: "payments",
-      path: "/api/payments/transactions/{transactionId}/payments",
+      path: "/api/pub/transactions/{transactionId}/payments",
       query: { orderId: "{orderGroup}" },
       body: gatewayPayments(input.valueCents, "{transactionId}", "{merchantName}"),
     },
